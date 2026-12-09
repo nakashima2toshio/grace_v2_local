@@ -119,12 +119,15 @@ jobs:
       # `helper/helper_rag_qa.py` の `import spacy` が collection error になった
       # （spacy は pyproject.toml にはあるが、このリストには無かった）。
       # `helper/helper_rag_qa.py` は 2026-10-11 に削除したので、spacy はこのリストから外した。
+      # openai は pyproject.toml と同じ版に固定する。実例 2026-12-09: 版を指定せず
+      # openai 3.x（httpx2 を使う）が入り、OllamaClient が渡す httpx.Timeout を拒否して
+      # 32 件が落ちた（アプリは uv.lock で 1.100.2 なので影響なし）。
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install \
             pydantic python-dotenv pyyaml numpy pandas \
-            openai "google-genai" "qdrant-client>=1.15" tiktoken \
+            "openai==1.100.2" "google-genai" "qdrant-client>=1.15" tiktoken \
             fastapi "uvicorn[standard]" httpx \
             celery redis scikit-learn \
             tqdm \

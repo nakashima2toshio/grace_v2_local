@@ -6,6 +6,7 @@ GRACE Confidence - 信頼度計算システム
 """
 
 import logging
+import re
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -13,7 +14,7 @@ from enum import Enum
 from typing import Any, Dict, List, Literal, Optional
 
 from google import genai  # embedding 専用（SourceAgreementCalculator の embed_content）
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from helper.helper_embedding import separate_contents
 
@@ -348,6 +349,27 @@ class FinalEvaluationResult(BaseModel):
     reason: str = Field("", description="評価理由の要約")
 
 
+_SCORE_PATTERNS = {
+    name: re.compile(rf'"{name}"\s*:\s*(-?\d+(?:\.\d+)?)')
+    for name in ("self_eval_score", "coverage_score")
+}
+
+
+def _recover_final_evaluation(text: str) -> Optional[FinalEvaluationResult]:
+    """壊れた JSON から self_eval_score と coverage_score だけを拾う。
+
+    2 つとも見つかったときだけ結果を返す（範囲外は 0.0〜1.0 に丸める。reason は空）。
+    1 つでも無ければ None を返し、呼び出し側は元の失敗として扱う。
+    """
+    scores: Dict[str, float] = {}
+    for name, pattern in _SCORE_PATTERNS.items():
+        match = pattern.search(text or "")
+        if match is None:
+            return None
+        scores[name] = min(1.0, max(0.0, float(match.group(1))))
+    return FinalEvaluationResult(**scores, reason="")
+
+
 class LLMSelfEvaluator:
     """LLMによる自己評価"""
 
@@ -498,7 +520,18 @@ class LLMSelfEvaluator:
         if response is None or not response.text:
             raise ValueError("evaluate_final returned empty response")
 
-        result = FinalEvaluationResult.model_validate_json(response.text)
+        try:
+            result = FinalEvaluationResult.model_validate_json(response.text)
+        except ValidationError:
+            # JSON が末尾で壊れていても（grace_v2 の実測: reason の後に `","}` が付く）、
+            # 先に出る 2 つのスコアは読める。拾えたらそれを使い、拾えなければ失敗のまま返す。
+            result = _recover_final_evaluation(response.text)
+            if result is None:
+                logger.warning(f"evaluate_final: JSON を読めない応答: {response.text[:300]!r}")
+                raise
+            logger.warning(
+                f"evaluate_final: JSON が壊れていたためスコアだけを拾った: {response.text[:300]!r}"
+            )
         logger.info(
             f"[API時間] LLMSelfEvaluator.evaluate_final: {elapsed:.1f}秒 "
             f"(self_eval={result.self_eval_score:.2f}, coverage={result.coverage_score:.2f})"
