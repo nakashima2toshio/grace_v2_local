@@ -1,6 +1,6 @@
 # README_qa_qdrant.md - qa_qdrant/ ディレクトリ概要
 
-**Version 2.6** | 最終更新: 2026-10-14
+**Version 2.7** | 最終更新: 2026-12-25
 
 `qa_qdrant/` の入口となる文書。ディレクトリの役割・モジュール索引・組み合わせ方・既知の制約をまとめる。
 文書を新しく書く／直す前に、まずここを見る。
@@ -112,10 +112,10 @@ Gemini Embedding → Qdrant のポイント（payload に Q/A）＋ UI 用 CSV�
 |---|---|---|---:|---|---|
 | `make_qa.py`（254 行） | [`make_qa.md`](make_qa.md) | E | 519 | 3.7 | Q/A 生成だけの CLI（チャンク済み CSV・データセット） |
 | `make_qa_register_qdrant.py`（726 行） | [`make_qa_register_qdrant.md`](make_qa_register_qdrant.md) | E | 913 | 2.3 | 生成 → 登録の統合 CLI（Ollama の事前確認・`.txt` はチャンク化から・Q/A 済み CSV は登録だけ・Q/A 0 件なら終了コード 1）。旧手順書を統合 |
-| `register_to_qdrant.py`（593 行） | [`register_to_qdrant.md`](register_to_qdrant.md) | E | 693 | 2.5 | 既存 CSV → Qdrant の登録 CLI と関数（データ管理タブが使う） |
+| `register_to_qdrant.py`（588 行） | [`register_to_qdrant.md`](register_to_qdrant.md) | E | 703 | 2.7 | 既存の Q/A CSV → Qdrant の登録 CLI と関数（データ管理タブが使う） |
 | `command/list_collections.py`（51 行） | [`command/docs/list_collections.md`](../command/docs/list_collections.md) | E | 320 | 1.0 | コレクションの一覧（サブディレクトリ。索引は [`README_command.md`](../command/docs/README_command.md)） |
-| （処理フロー） | [`qa_qdrant_process_flow.md`](qa_qdrant_process_flow.md) | A | 297 | 1.4 | CLI 3 本の受け持ち・Phase 1／2 のステップ・Web との対応・再開 |
-| （データフロー） | [`qa_qdrant_data_flow.md`](qa_qdrant_data_flow.md) | A | 265 | 1.2 | チャンク CSV・Q/A 出力・payload・UI 用 CSV の形と置き場所 |
+| （処理フロー） | [`qa_qdrant_process_flow.md`](qa_qdrant_process_flow.md) | A | 298 | 1.5 | CLI 3 本の受け持ち・Phase 1／2 のステップ・Web との対応・再開 |
+| （データフロー） | [`qa_qdrant_data_flow.md`](qa_qdrant_data_flow.md) | A | 268 | 1.4 | チャンク CSV・Q/A 出力・payload・UI 用 CSV の形と置き場所 |
 
 > 行数は文書の行数（2026-10-11 実測）。`__init__.py`（docstring だけ）は文書を作らない（§3）。
 >
@@ -290,6 +290,7 @@ print(ok)
 | `tests/test_make_qa_register_qdrant_startup_checks.py` | 5 | Ollama の事前確認・`--provider` の拒否 |
 | `tests/test_qa_pipeline_text_column.py` | 6 | `--text-column` が `QAPipeline` へ渡る |
 | `tests/test_register_qdrant_metadata.py` | 2 | 登録時のメタデータ |
+| `tests/test_register_requires_qa_columns.py` | 6 | `question` / `answer` の列が無い CSV を、Qdrant に触る前に止める（2026-12-25 追加） |
 | `tests/test_qa_pipeline_dataset_type.py` | 6 | `--dataset` の種別がデータセット名になる（**間接**） |
 | `tests/integration/test_register_to_qdrant_live.py` | 4 | `register_to_qdrant()` を実 Qdrant へ（Qdrant が無ければ skip） |
 | `tests/test_data_jobs.py` | 56 | データ管理タブのジョブ全体（登録ジョブが `register_to_qdrant` を呼ぶ・**間接**） |
@@ -316,3 +317,4 @@ uv run --no-sync pytest tests/test_make_qa_register_qdrant_*.py tests/test_qa_pi
 | 2.4 | 2026-10-13 | Celery の参照先を docs/data_prep_install.md §5 へ（celery_quick_start.md を統合・削除） |
 | 2.5 | 2026-10-13 | docs/archive/ を削除したのに追随（旧文書への参照を「2026-10-13 に削除。git 履歴に残る」へ） |
 | 2.6 | 2026-10-14 | 直下 README_DATA.md の削除に追随し、使い方の入口を直下 README.md §5 へ付け替えた |
+| 2.7 | 2026-12-25 | `register_to_qdrant.py` が `question` / `answer` 列の無い CSV を登録前に止めるようになったのに追随し、テスト一覧に `test_register_requires_qa_columns.py`（6 件）を追加 |

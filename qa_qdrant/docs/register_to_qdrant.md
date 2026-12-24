@@ -1,6 +1,6 @@
 # register_to_qdrant.py - 既存Q/A CSV → Qdrant 登録 CLIツール ドキュメント
 
-**Version 2.6** | 最終更新: 2026-11-07
+**Version 2.7** | 最終更新: 2026-12-25
 
 ---
 
@@ -20,7 +20,7 @@
 
 ## 概要
 
-`register_to_qdrant.py` は、**既存の Q/A CSV（あるいは汎用 CSV）を Embedding 生成のうえ Qdrant ベクトルデータベースに登録する**「登録専用」の統合CLIツールです。`register_csv_to_qdrant.py` と `register_qdrant.py` を統合した最終版で、Q/A 自動生成は行わず、入力 CSV からテキストを切り出し→ベクトル化→アップサートまでを単一コマンドで実行します。
+`register_to_qdrant.py` は、**既存の Q/A CSV（`question` と `answer` の列が必須）を Embedding 生成のうえ Qdrant ベクトルデータベースに登録する**「登録専用」の統合CLIツールです。`register_csv_to_qdrant.py` と `register_qdrant.py` を統合した最終版で、Q/A 自動生成は行わず、入力 CSV からテキストを切り出し→ベクトル化→アップサートまでを単一コマンドで実行します。
 
 > ⚠️ **`--provider openai` は効かない**（§5.4 の 1）。受け付けるが Embedding は常に Gemini（3072 次元）で、payload の `embedding_model` に
 > `text-embedding-3-small` と**誤った名前を書く**。`make_qa_register_qdrant.py` では同じ問題を 2026-09-25 に `choices=["gemini"]` で直している。
@@ -32,7 +32,7 @@
 
 ### 主な責務
 
-- 入力 CSV の読み込みとベクトル化対象テキストカラムの自動検出
+- 入力 CSV の読み込みと列の検査（`question` / `answer` が必須）、ベクトル化する文の決定
 - 重複テキストの除去（Embedding コスト削減・件数突合ズレ防止）
 - Gemini Embedding (`gemini-embedding-001`, 3072次元) によるテキストのベクトル化（先読みパイプライン）
 - Qdrant コレクションの新規作成・再作成・追記の制御
@@ -43,7 +43,7 @@
 
 | # | 責務 | 対応モジュール | 説明 |
 |---|------|--------------|------|
-| 1 | CSV読み込み・カラム検出 | `register_to_qdrant.py` | `detect_text_column()` で対象カラムを優先順位付きで判定 |
+| 1 | CSV読み込み・カラム検出 | `register_to_qdrant.py` | `detect_text_column()` で必須の列を確かめ、ベクトル化する文を決める |
 | 2 | 重複テキストの除去 | `register_to_qdrant.py` | 正規化テキストの集合で `df`/`texts` を同期して絞り込み |
 | 3 | テキストの Embedding 生成 | `services.qdrant_service.embed_texts_for_qdrant` | Gemini Embedding を呼び出してベクトル化 |
 | 4 | コレクション準備 | `services.qdrant_service.create_or_recreate_collection_for_qdrant` | recreate/新規/追記の3モードに対応 |
@@ -55,7 +55,7 @@
 | 機能 | 説明 |
 |------|------|
 | `normalize_source_filename()` | ファイル名から `_YYYYMMDD_HHMMSS` サフィックスを除去 |
-| `detect_text_column()` | ベクトル化対象テキストカラムを自動検出（4段階の優先順位） |
+| `detect_text_column()` | 必須の列（`question` / `answer`）を確かめ、ベクトル化する文を決める |
 | `register_to_qdrant()` | CSV を Qdrant に登録するメイン処理関数 |
 | `main()` | CLI エントリーポイント（argparse） |
 
@@ -107,7 +107,7 @@ style EXTERNAL fill:#1a1a1a,stroke:#fff,color:#fff
 ### 1.2 データフロー
 
 1. ユーザーが CLI で `--input-file`・`--collection` 等を指定して実行
-2. CSV を読み込み、`detect_text_column()` でベクトル化対象テキスト列を決定
+2. CSV を読み込み、`detect_text_column()` で必須の列を確かめ、ベクトル化する文を決定（列が無ければ Qdrant に触る前に終わる）
 3. 重複テキストを除去し、`df` と `texts` を同期して縮約
 4. Qdrant クライアントを初期化し、`--recreate` に応じてコレクションを準備
 5. バッチを `ThreadPoolExecutor` で先読みしつつ Gemini Embedding を生成
@@ -198,7 +198,7 @@ style SUPPORT fill:#1a1a1a,stroke:#fff,color:#fff
 | 関数名 | 概要 |
 |-------|------|
 | `normalize_source_filename(filename)` | ファイル名から `_YYYYMMDD_HHMMSS` サフィックスを除去 |
-| `detect_text_column(df, text_col)` | ベクトル化対象テキストカラムを優先順位付きで自動検出 |
+| `detect_text_column(df, text_col)` | 必須の列を確かめ、ベクトル化する文を決める |
 
 #### メイン処理関数
 
@@ -216,13 +216,13 @@ style SUPPORT fill:#1a1a1a,stroke:#fff,color:#fff
 | # | パターン | いつ使うか | 例 |
 |---|---------|-----------|----|
 | 1 | **基本**: Q/A CSV を作り直したコレクションへ登録（CLI） | `make_qa.py` の出力を登録する | 4.1.1 |
-| 2 | 件数・バッチを絞って試す・UI 用 CSV を作らない | 本番の前の動作確認。Q/A ではない本文 CSV（`text` 列）も登録できる | 4.1.2 |
-| 3 | ベクトル化する列を指定する | 自動検出（§4.2 `detect_text_column`）に任せたくない | 4.1.3 |
+| 2 | 件数・バッチを絞って試す・UI 用 CSV を作らない | 本番の前の動作確認 | 4.1.2 |
+| 3 | ベクトル化する列を指定する | `question` だけをベクトル化したい（§4.2 `detect_text_column`） | 4.1.3 |
 | 4 | Python から呼ぶ（**データ管理タブと同じ組み立て方**） | アプリから登録する・追記と重複除去の挙動を確かめる | 4.1.4 |
-| 5 | 起動時・入力の検査で止まるとき | キーが無い・列名の誤り | 4.1.5 |
+| 5 | 起動時・入力の検査で止まるとき | キーが無い・列名の誤り・Q/A の列が無い | 4.1.5 |
 
 > 📝 **確かめ方（2026-10-11）**: 4.1.1〜4.1.5 はすべて実行した。Embedding（Gemini）はスタブ（文字列から決まる 3072 次元）に差し替え、
-> **Qdrant は実物**（`docker-compose` の Qdrant）を使った。入力は 4 件の Q/A CSV（`make_qa.py` の出力）と 4 行のチャンク CSV。
+> **Qdrant は実物**（`docker-compose` の Qdrant）を使った。入力は 4 件の Q/A CSV（`make_qa.py` の出力）と 4 行のチャンク CSV。4.1.2 と 4.1.5 の 3 つ目は 2026-12-25 に同じやり方で実行し直した。
 > 出力例のログは `[2026-10-11 07:30:12,345] INFO [__main__] ` の部分を省いて載せている（本モジュールの書式 `[%(asctime)s] %(levelname)s [%(name)s] %(message)s` は効く・§5.1）。
 > スクリプトのパスは `qa_qdrant/register_to_qdrant.py`（v2.1 までの例は `python register_to_qdrant.py` で、リポジトリ直下からは動かなかった）。
 
@@ -248,13 +248,13 @@ python qa_qdrant/register_to_qdrant.py \
 > ⚠️ **ベクトル化するのは `question` と `answer` を改行でつないだ文**（`question` / `answer` 列があるとき）。
 > `make_qa_register_qdrant.py` の `run_registration()` も 2026-10-11 から同じ `detect_text_column()` を使うので、どの入口で登録しても同じ文になる（§5.4 の 2）。
 
-#### 4.1.2 件数・バッチを絞って試す（本文 CSV・UI 用 CSV なし）
+#### 4.1.2 件数・バッチを絞って試す（UI 用 CSV なし）
 
 ```bash
-# Q/A ではないチャンク CSV（text 列）も登録できる。先頭 3 件だけ、2 件ずつ Embedding する
+# 先頭 3 件だけ、2 件ずつ Embedding する
 python qa_qdrant/register_to_qdrant.py \
-  --input-file output_chunked/document_chunks.csv \
-  --collection document_chunks_test \
+  --input-file qa_output/pipeline/qa_pairs_document_chunks_20261011_101500.csv \
+  --collection document_qa_test \
   --recreate \
   --max-docs 3 \
   --batch-size 2 \
@@ -262,19 +262,16 @@ python qa_qdrant/register_to_qdrant.py \
 
 # 出力例（抜粋）:
 #    ⚠️  3 件に制限しました（テストモード）
-# 📝 ベクトル化対象: 'text' カラム
+# 📝 ベクトル化対象: 'question' + 'answer' の結合
 #    ✅ 進捗: 2 / 3 件完了 (66.7%)
 #    ✅ 進捗: 3 / 3 件完了 (100.0%)
 # 🔍 登録後検証: Qdrant側件数=3 / 今回処理=3
 ```
 
-> 📌 本文 CSV のポイントは payload の `question` / `answer` が空になる（`build_points_for_qdrant()` は列が無ければ空文字を入れる）。
-> GRACE-Support の検索（`agent_tools.py` / `grace/tools.py`）は payload の `question` / `answer` を検索結果の本文として使うので、**Support が読むコレクションには Q/A CSV を登録する**。
-
 #### 4.1.3 ベクトル化する列を指定する
 
 ```bash
-# --text-col で列を指定すると、question+answer の自動結合より優先される
+# --text-col で列を指定すると、question+answer の結合より優先される（question / answer の列は必須のまま）
 python qa_qdrant/register_to_qdrant.py \
   --input-file qa_output/pipeline/qa_pairs_document_chunks_20261011_101500.csv \
   --collection document_qa_question_only \
@@ -309,7 +306,7 @@ ok = register_to_qdrant(
     collection_name="ec_sample",
     recreate=True,
     batch_size=100,
-    text_col=None,               # 自動検出（question + answer）
+    text_col=None,               # question + answer
     domain=None,                 # payload の domain はコレクション名になる
     max_docs=None,
     provider="gemini",
@@ -353,7 +350,20 @@ python qa_qdrant/register_to_qdrant.py \
 echo "exit=$?"
 # ❌ 指定されたカラム 'content' がCSVに存在しません。
 # exit=1
+
+# question / answer の列が無い（本文だけのチャンク CSV）→ 終了コード 1（--recreate でも既存のコレクションは消えない）
+python qa_qdrant/register_to_qdrant.py \
+  --input-file output_chunked/document_chunks.csv --collection document_qa --recreate
+echo "exit=$?"
+# ❌ 登録には 'question' と 'answer' の両方のカラムが必要です（無いカラム: question, answer）。
+# Qdrant に保存するのはこの 2 列なので、本文だけの CSV を登録すると中身が空になります。
+# 本文だけの CSV は、先に Q/A を作ってから登録してください（データ管理タブの「② Q/A 作成」か qa_qdrant/make_qa_register_qdrant.py）。
+# 現在のカラム: ['chunk_id', 'text']
+# exit=1
 ```
+
+> ⚠️ **2026-12-25 まで、本文だけの CSV（`text` / `Combined_Text` 列・`--text-col`）も登録できた。** 保存するのは `question` / `answer` の列だけなので
+> （`build_points_for_qdrant()`）、検索には当たるのに中身が空の資料になっていた。回帰は `tests/test_register_requires_qa_columns.py`。
 
 ### 4.2 ユーティリティ関数
 
@@ -395,7 +405,7 @@ print(normalized)
 
 #### `detect_text_column`
 
-**概要**: ベクトル化対象のテキスト列を 4 段階の優先順位で自動検出する。
+**概要**: `question` と `answer` の列があることを確かめ、ベクトル化する文を決める。`text_col` を指定したときも 2 列は必須。
 
 ```python
 def detect_text_column(
@@ -412,17 +422,15 @@ def detect_text_column(
 | 項目 | 内容 |
 |------|------|
 | **Input** | `df: pd.DataFrame`, `text_col: Optional[str] = None` |
-| **Process** | 1. `text_col` 指定 → 該当列を採用<br>2. `question` + `answer` 両方あり → 改行で結合<br>3. `Combined_Text` あり → 単独採用<br>4. `text` あり → 単独採用<br>5. いずれも無ければ `ValueError` |
+| **Process** | 1. `question` か `answer` の列が無ければ `ValueError`<br>2. `text_col` 指定 → 該当列を採用（無い列なら `ValueError`）<br>3. 指定なし → `question` と `answer` を改行で結合 |
 | **Output** | `tuple[List[str], str]`: (テキストリスト, 検出方法の説明文) |
 
-**検出優先順位**:
+**ベクトル化する文の優先順位**:
 
 | 優先度 | 条件 | 検出方法 |
 |--------|------|---------|
 | 1 | `--text-col` で指定 | 指定カラム |
-| 2 | `question` + `answer` 列存在 | `question + "\n" + answer` |
-| 3 | `Combined_Text` 列存在 | 単独列 |
-| 4 | `text` 列存在 | 単独列 |
+| 2 | 指定なし | `question + "\n" + answer` |
 
 **戻り値例**:
 ```python
@@ -474,7 +482,7 @@ def register_to_qdrant(
 | `collection_name` | str | - | Qdrant コレクション名 |
 | `recreate` | bool | `False` | 既存コレクションを削除して再作成 |
 | `batch_size` | int | `100` | 1 バッチあたりの件数 |
-| `text_col` | Optional[str] | `None` | ベクトル化対象カラム（None=自動検出） |
+| `text_col` | Optional[str] | `None` | ベクトル化対象カラム（None=`question` + `answer`） |
 | `domain` | Optional[str] | `None` | ペイロードの `domain`（None=collection名） |
 | `max_docs` | Optional[int] | `None` | 登録上限件数（None=全件） |
 | `provider` | str | `"gemini"` | payload の `embedding_provider` / `embedding_model` に書く名前。**Embedding 自体は常に Gemini**（`embed_texts_for_qdrant()` は引数を見ない・§5.4 の 1） |
@@ -486,7 +494,7 @@ def register_to_qdrant(
 | 項目 | 内容 |
 |------|------|
 | **Input** | 上記パラメータ |
-| **Process** | 1. 入力ファイル存在確認<br>2. `pd.read_csv()` 読み込み + `max_docs` 適用<br>3. `detect_text_column()` でテキスト決定<br>4. 重複テキスト除去（df と texts を同期）<br>5. `create_qdrant_client()` と `create_or_recreate_collection_for_qdrant()`<br>6. `ThreadPoolExecutor` でバッチ Embedding を先読み（`lookahead = embed_workers + 1`）<br>7. `build_points_for_qdrant()` で `PointStruct` を構築<br>8. `embedding_provider` / `embedding_model` / `source` をペイロードへ追記<br>9. `upsert_points_to_qdrant()` でアップサート<br>10. `points_count` と処理件数を突合検証<br>11. UI 用 CSV 出力（`question`/`answer` がある場合のみ。**出力先が入力と同じファイルなら書かずに警告する**） |
+| **Process** | 1. 入力ファイル存在確認<br>2. `pd.read_csv()` 読み込み + `max_docs` 適用<br>3. `detect_text_column()` で必須の列を確かめ、テキストを決定（列が無ければ `False`）<br>4. 重複テキスト除去（df と texts を同期）<br>5. `create_qdrant_client()` と `create_or_recreate_collection_for_qdrant()`<br>6. `ThreadPoolExecutor` でバッチ Embedding を先読み（`lookahead = embed_workers + 1`）<br>7. `build_points_for_qdrant()` で `PointStruct` を構築<br>8. `embedding_provider` / `embedding_model` / `source` をペイロードへ追記<br>9. `upsert_points_to_qdrant()` でアップサート<br>10. `points_count` と処理件数を突合検証<br>11. UI 用 CSV 出力（`question`/`answer` がある場合のみ。**出力先が入力と同じファイルなら書かずに警告する**） |
 | **Output** | `bool`: 成功 `True` / 失敗・中断 `False` |
 
 **ペイロード構造**:
@@ -630,6 +638,7 @@ main
 | 2.4 | 2026-10-11 | §5.4 の 2（`make_qa_register_qdrant.py` とベクトル化の対象が違う）を解決済みにし、§4.1 の注記を直した |
 | 2.5 | 2026-10-13 | docs/archive/ を削除したのに追随（旧文書への参照を「2026-10-13 に削除。git 履歴に残る」へ） |
 | 2.6 | 2026-11-07 | `register_to_qdrant()` の UI 用 CSV が、入力の CSV そのものを上書きしないようにした。入力が `ui_output_dir`（既定 `qa_output/`）にあると出力先が入力と同じになり、`question`/`answer` 以外の列（`topic`・`rule_id` 等）を消した CSV で元データを上書きしていた（実測: `qa_output/saas_docs.csv`）。`tests/test_register_ui_csv_keeps_input.py` |
+| 2.7 | 2026-12-25 | `question` と `answer` の列が無い CSV を、登録前にエラーで止めるようにした（以前は `text` / `Combined_Text` 列や `--text-col` だけの CSV も受け付け、質問も回答も空の資料を登録していた。grace_v2 と同じ修正）。§4.1.2 を Q/A CSV の例に差し替え、§4.1.5 に止まる例を追加 |
 
 ---
 
