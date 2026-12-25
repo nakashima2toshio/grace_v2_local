@@ -342,7 +342,7 @@ def rerank_results(
 # ★変更: use_hybrid_search パラメータを追加
 def search_rag_knowledge_base_structured(
         query: str,
-        collection_name: Optional[str] = None,
+        collection_name: str,
         use_hybrid_search: bool = True,  # ★追加
         precomputed_query_vector: Optional[List[float]] = None,      # Phase 3 STEP 7 改善
         precomputed_sparse_vector: Optional[Any] = None              # Phase 3 STEP 7 改善
@@ -352,14 +352,11 @@ def search_rag_knowledge_base_structured(
 
     Args:
         query: 検索クエリ
-        collection_name: 検索対象のコレクション名（省略時はデフォルト）
+        collection_name: 検索対象のコレクション名（必須。どこを探すかは呼び出し側が決める）
         use_hybrid_search: ハイブリッド検索（Sparse + Dense）を使用するか（デフォルト: True）
         precomputed_query_vector: 事前計算済みDenseベクトル（Noneの場合は内部で生成）
         precomputed_sparse_vector: 事前計算済みSparseベクトル（Noneの場合は内部で生成）
     """
-    if collection_name is None:
-        collection_name = AgentConfig.RAG_DEFAULT_COLLECTION
-
     start_time: float = time.time()
     # ★変更: ログにハイブリッド検索の状態を追加
     hybrid_status = "有効" if use_hybrid_search else "無効"

@@ -1,6 +1,6 @@
 # grace_v2 → grace_v2_local 移植 TODO
 
-**Version 2.10** | 作成: 2026-09-20 | 最終更新: 2026-10-30
+**Version 2.11** | 作成: 2026-09-20 | 最終更新: 2026-12-25
 
 ---
 
@@ -131,7 +131,7 @@ python qa_qdrant/register_to_qdrant.py \
 | 1 | ③④ の並列化の実験 | `OLLAMA_NUM_PARALLEL=2 ollama serve` ＋ `GRACE_REVIEW_WORKERS=2`。9 分のうち約 9 分が直列の Ollama 待ち。`ollama ps` でメモリを見る。速くならなければ 1 に戻す（既定は 1。`review_agent._judge_workers` の docstring） | 任意（利用者） |
 | 2 | gemma4 の判定の質 | 当初（12b）は keihyo-08 / keihyo-09 の誤り。既定を 26b にした後、化粧品LP案は grace_v2（クラウド）と同じ 10 ルールになった（#9）。keihyo-09 の「期間限定」は除外語（`keyword_excludes`）で解消。残った「判定基準の例の読み落とし」2 件は #10 の文字列の判定で補った。**LLM の判定そのものは直っていない**（OK 例で policy-01 は今も ③ で検出され、④' で抑止している）。他の場面の読み落としは未確認 | ✅ 対処済み（監視のみ） |
 | 3 | コレクション一覧の取得が重複 | ② の並列化で、最初の検索に 4 スレッドが `GET /collections` 等をそれぞれ実行（計 0.1 秒程度） | 実害なし・直さない |
-| 4 | `config.py::AgentConfig.RAG_AVAILABLE_COLLECTIONS` | 実在しない `cc_news_5per` が入っている（参照ゼロ）。grace_v2 も同じ | 低優先 |
+| 4 | `config.py::AgentConfig` の古い設定 | 参照の無い `RAG_AVAILABLE_COLLECTIONS`・`RAG_SCORE_THRESHOLD`・`MODEL_NAME`・`CHAT_LOG_*` と、存在しないコレクションを指す `RAG_DEFAULT_COLLECTION` を削除し、`agent_tools.search_rag_knowledge_base_structured()` の `collection_name` を必須にした（呼び出し 2 か所はどちらも元から渡しているので、動作は変わらない）。grace_v2 の TODO 2.5 と同じ整理 | ✅ 済（2026-12-25） |
 | 5 | GRACE-Review の Web 裏取りの既定 | 画面の既定を ON → **OFF** にした（2026-10-01・利用者判断。API は元から OFF。grace_v2 と同時に変更） | ✅ 済 |
 | 6 | GRACE-Review のルールと指示文の修正（grace_v2#244） | grace_v2 の 3 サンプル × 2 モデル比較（2026-10-02）を受けた修正を移植した。keihyo-07 は確定にせず要確認で止める（`RuleItem.confirm_needs_human`）、keihyo-08 は条件の付かない「送料無料」を指摘しない、修正案に今より厳しい条件や架空の値を書かない、文面の言葉づかい。差分はそのまま当たった（`review_agent.py` / `review_gates.py` / `rulesets.py` は該当箇所が grace_v2 と同一）。化粧品LP案の期待値テストも移植。gemma4 で keihyo-08 / keihyo-09 がどう変わるかは未実測 | ✅ 済（実測は利用者） |
 | 7 | 修正後の実測と追加修正（2026-10-02・化粧品LP案） | 12b（gemma4:12b-mlx）: 9 件・8 分 28 秒。26b（gemma4:26b-a4b-it-qat）: 10 件・**3 分 40 秒（約 2.3 倍速い）**。どちらも keihyo-08 / keihyo-09 の誤りは解消したが、**tokusho-01（税込表記）を取りこぼし**、26b は **yakki-01（食品のルール）で美容液を誤検知**。段落単位の判定に文書の文脈（題名＋冒頭）を渡し、tokusho-01 に税込表記の確認を足した（grace_v2 と同時の PR） | ✅ 実装済（再測定は利用者） |
@@ -169,3 +169,4 @@ Qdrant 上の不要コレクション（空の `cc_news_2per_openai`、768 次�
 | 2.8 | 2026-10-11 | `qa_qdrant/docs/01_install.md` を直下 `docs/data_prep_install.md` へ移したのに合わせ、本文の参照先を直した（履歴の行は当時のまま） |
 | 2.9 | 2026-10-13 | 完了した作業記録（§2〜§6・§8・§10・§11）を外して圧縮（§0・§1・§7・§9・§12 を残す。外した記録は git 履歴の v2.8）。§9 のフロントの行を現状（ModelSelect.tsx は削除済み）に合わせた |
 | 2.10 | 2026-10-30 | 本リポジトリにしかない実装の表で、0-(A) の置き換えにあわせて削除した `multi_question_enabled()` に注記した |
+| 2.11 | 2026-12-25 | §12.2 #4（使われていない RAG 設定の整理）を完了にした |
