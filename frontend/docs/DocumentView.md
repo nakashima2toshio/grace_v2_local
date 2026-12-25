@@ -1,6 +1,6 @@
 # DocumentView.tsx - 原文表示＋指摘ハイライト ドキュメント
 
-**Version 1.4** | 最終更新: 2026-10-12
+**Version 1.5** | 最終更新: 2026-12-26
 
 ---
 
@@ -53,7 +53,7 @@
 |---|---|---|
 | 早期リターン | `if (!document) return null;` | 原文が空なら節ごと描画しない |
 | 見出し | `documentViewHeading(document, findings)` | 純関数（`state/highlight.ts`）。表記漏れ（原文に場所の無い指摘・`start = end = 0`）が混ざると「指摘 N 件のうち M 件が原文の箇所」と件数を分ける |
-| 断片列の生成 | `buildHighlights(document, findings)` | 純関数（`state/highlight.ts`）。重なり解消と範囲外除去を含む |
+| 断片列の生成 | `buildHighlights(document, findings, selectedFindingId)` | 純関数（`state/highlight.ts`）。重なり解消（選択中の指摘を優先）と範囲外除去を含む |
 | 通常テキスト | `<span key={index}>` | 改行の保持は CSS（`white-space: pre-wrap`）側の責務 |
 | ハイライト | `<mark className={hl hl-{severity}}>` | 選択中は `hl-selected` を追加 |
 | 選択トグル | `onSelect(selected ? null : piece.findingId)` | 同じ箇所を再クリックすると解除 |
@@ -178,7 +178,7 @@ interface Props {
 |---|---|---|
 | `document` | `ReviewPanel` の `state.document`（`started` アクションで保持） | 読み取りのみ。切り出しに使う |
 | `findings` | `ReviewPanel` の `state.result.findings` | 読み取りのみ。`buildHighlights` へ渡す |
-| `selectedFindingId` | `ReviewPanel` の `state.selectedFindingId` | 読み取りのみ。`hl-selected` の付与判定 |
+| `selectedFindingId` | `ReviewPanel` の `state.selectedFindingId` | 読み取りのみ。`hl-selected` の付与判定と、`buildHighlights` の重なり解消（選択中を優先） |
 
 > **不変条件**: `findings` を並べ替えない。並べ替えは `buildHighlights` 内部で
 > **コピーに対して**行う（`[...findings].sort(...)`）。props 配列を破壊的に扱うと
@@ -195,7 +195,7 @@ interface Props {
 
 | 検討事項 | 現状 |
 |---|---|
-| `useMemo(() => buildHighlights(...), [document, findings])` | 未導入。`document` は数万字までを想定しており、実測で問題が出ていないため入れていない。大きな文書で描画が重くなったらここが最初の候補 |
+| `useMemo(() => buildHighlights(...), [document, findings, selectedFindingId])` | 未導入。`document` は数万字までを想定しており、実測で問題が出ていないため入れていない。大きな文書で描画が重くなったらここが最初の候補 |
 
 ### 4.2 `buildHighlights` の契約（`state/highlight.ts`）
 
@@ -204,8 +204,8 @@ interface Props {
 | # | 防御 | 実装 | 破れたときの症状 |
 |---|---|---|---|
 | 1 | 空スパンの除去 | `.filter((f) => f.end > f.start)` | 空の `<mark>` が並ぶ |
-| 2 | 重なりの解消 | `resolveOverlaps()`。severity 高を優先、同値なら先勝ち | 同じ文字を二重に切り出して**本文が重複表示**される |
-| 3 | 範囲外の無視 | `if (finding.start < cursor \|\| finding.end > document.length) continue;` | `slice` が空を返し、**本文が欠落**する |
+| 2 | 重なりの解消 | `resolveOverlaps()`。選択中の指摘を最優先、次に severity 高、同値なら先勝ち | 同じ文字を二重に切り出して**本文が重複表示**される |
+| 3 | 範囲外の無視 | `findings.filter((f) => pointsIntoDocument(document, f))`（重なりの解消より先） | `slice` が空を返し、**本文が欠落**する |
 
 > ⚠️ **重なりは異常系ではなく通常起きる。** 同じ文言が複数のルールに触れるため
 > （例:「業界No.1」は景表法の優良誤認と打消し表示の両方で拾われうる）。
@@ -240,6 +240,7 @@ export interface HighlightPiece {
 flowchart LR
     Doc["state.document<br>原文"] --> BH["buildHighlights()"]
     Fnd["state.result.findings"] --> BH
+    SelId["state.selectedFindingId"] --> BH
     BH --> RO["resolveOverlaps()<br>重なり解消"]
     RO --> Pieces["HighlightPiece[]"]
     Pieces --> Map["pieces.map()"]
@@ -249,7 +250,7 @@ flowchart LR
     Sel --> Red["reviewReducer<br>selectedFindingId"]
 classDef default fill:#000,stroke:#fff,color:#fff
 classDef subgraphStyle fill:#1a1a1a,stroke:#fff,color:#fff
-class Doc,BH,Fnd,RO,Pieces,Map,Span,Mark,Sel,Red default
+class Doc,BH,Fnd,SelId,RO,Pieces,Map,Span,Mark,Sel,Red default
 ```
 
 ---
@@ -352,7 +353,7 @@ class U,Q,Off,On,Red,DV,FL default
 
 | テストファイル | 対象 | 実行 |
 |---|---|---|
-| `src/state/highlight.test.ts` | `resolveOverlaps` / `buildHighlights` / `documentViewHeading` / `pointsIntoDocument`（18 ケース） | `npm test` |
+| `src/state/highlight.test.ts` | `resolveOverlaps` / `buildHighlights` / `documentViewHeading` / `pointsIntoDocument`（24 ケース） | `npm test` |
 | `src/state/reviewReducer.test.ts` | `selectedFindingId` を含む reducer の畳み込み（13 ケース） | `npm test` |
 | `src/state/selectionKeys.test.ts` | `isActivationKey` / `toggleSelection`（**9 ケース**） | `npm test` |
 | （コンポーネント本体の専用テストなし） | — | — |
@@ -378,3 +379,4 @@ class U,Q,Off,On,Red,DV,FL default
 | 1.2 | 2026-09-24 | `a_react_page_md_format.md` v1.1 に追随（2026-09-24）。概要に「各責務対応のモジュール」（主な責務と 1:1）を追加し、`## 1.` を「アーキテクチャ構成図」として **1.1 システム全体での位置づけ（3 層）** と 1.2 コンポーネントツリー図の 2 枚構成にした。Mermaid の `classDef subgraphStyle` の欠落を補った。概要の「主な依存」に実装が import している `state/selectionKeys` を補った |
 | 1.3 | 2026-10-02 | **原文ペインの見出しを実態に合わせた。** 以前は指摘件数をそのまま「N 箇所を指摘」と出していたため、表記漏れ（原文に場所が無い指摘）を含むと「4 箇所を指摘」なのにハイライトは 1 箇所だった（実測 2026-10-02「NG 例（表記漏れ・規程不一致）」）。判定を `state/highlight.ts` の `documentViewHeading` / `pointsIntoDocument` へ切り出し、`highlight.test.ts` に 5 ケース追加（13 → 18） |
 | 1.4 | 2026-10-12 | backend/docs/ の廃止（2026-10-12）に追随し、参照先を backend/app/docs/README_app.md・backend/app/api/docs/README_api.md・backend/app/core/docs/core_process_flow.md などへ付け替えた（テストの地図は docs/testing.md、実行例の txt は docs/examples/） |
+| 1.5 | 2026-12-26 | **選んだ指摘を重なりより優先してハイライトする**（grace_v2 から移植）。以前は重なった指摘の 1 件しか強調されず、隠れた側のカードを選んでも原文に何も出なかった。`buildHighlights` に `selectedFindingId` を渡す。§4.2 の防御 3 を実装に合わせ、テスト件数を 18 → 24 へ |

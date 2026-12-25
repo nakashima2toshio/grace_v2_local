@@ -1,6 +1,6 @@
 # README_frontend.md - frontend/ 責務・構成・モジュール構造
 
-**Version 2.14** | 最終更新: 2026-10-14
+**Version 2.15** | 最終更新: 2026-12-26
 
 `frontend/`（Vite + React 18 + TypeScript）の**入口文書**である。
 前半（§1〜§7）で frontend の責務・構成・モジュール構造・データの流れを説明し、
@@ -489,7 +489,7 @@ result の型が違うため**無理にジェネリック化しない**方針で
 |---|---|---:|---|:--:|
 | `App.md` | `App.tsx` — タブ切替・パネルの振り分け・ヘッダーのモデル選択 | 168 | 1.2 | ★★ |
 | `SupportPanel.md` | `components/SupportPanel.tsx` — 基本版 / GRACE-Support 共用 | 190 | 1.8 | ★★★ |
-| `ReviewPanel.md` | `components/ReviewPanel.tsx` — GRACE-Review 本体 | 218 | 1.6 | ★★★ |
+| `ReviewPanel.md` | `components/ReviewPanel.tsx` — GRACE-Review 本体 | 218 | 1.7 | ★★★ |
 | `DataPanel.md` | `components/DataPanel.tsx` — データ管理タブの枠（サブタブ） | 107 | 1.5 | ★★ |
 | `DataJobPanel.md` | `components/DataJobPanel.tsx` — チャンキング / Q/A 作成 / 登録ジョブ | 727 | 1.11 | ★★★ |
 | `CollectionPanel.md` | `components/CollectionPanel.tsx` — コレクション管理 | 416 | 1.5 | ★★ |
@@ -508,12 +508,12 @@ result の型が違うため**無理にジェネリック化しない**方針で
 | 文書 | 対象 | 実装行数 | 版 | 重要度 |
 |---|---|---:|---|:--:|
 | `AnswerCard.md` | `components/AnswerCard.tsx` | 255 | 1.5 | ★★★ |
-| `FindingList.md` | `components/FindingList.tsx` | 141 | 1.3 | ★★ |
+| `FindingList.md` | `components/FindingList.tsx` | 141 | 1.4 | ★★ |
 | `Markdown.md` | `components/Markdown.tsx`（`markdown/parseMarkdown.ts`） | 114 | 1.3 | ★★ |
 | `Timeline.md` | `components/Timeline.tsx` | 81 | 1.2 | ★★ |
 | `StepTimeline.md` | `components/StepTimeline.tsx` | 45 | 1.2 | ★★ |
 | `ReviewTimeline.md` | `components/ReviewTimeline.tsx` | 64 | 1.1 | ★ |
-| `DocumentView.md` | `components/DocumentView.tsx` | 62 | 1.4 | ★ |
+| `DocumentView.md` | `components/DocumentView.tsx` | 62 | 1.5 | ★ |
 | `JobClock.md` | `components/JobClock.tsx` — 開始行 / 完了行 | 47 | 1.1 | ★ |
 | `MetaErrorBanner.md` | `components/MetaErrorBanner.tsx` — メタ取得失敗の表示 | 24 | 1.1 | ★ |
 
@@ -522,7 +522,7 @@ result の型が違うため**無理にジェネリック化しない**方針で
 | 文書 | 内容 | 版 | 備考 |
 |---|---|---|---|
 | `README.md` | 本書（責務・構成・モジュール構造・棚卸し） | 2.9 | — |
-| `review_ui.md` | GRACE-Review 画面全体の設計を俯瞰する**横断文書** | 1.5 | 対応する `.tsx` は無い。個別仕様は各 `<Component>.md` が正 |
+| `review_ui.md` | GRACE-Review 画面全体の設計を俯瞰する**横断文書** | 1.6 | 対応する `.tsx` は無い。個別仕様は各 `<Component>.md` が正 |
 
 ### 8.5 純ロジック（`state/` ・ `api/` ・ `markdown/`）
 
@@ -575,7 +575,7 @@ result の型が違うため**無理にジェネリック化しない**方針で
 | | `activeJobs.ts` | 45 | 実行中データジョブの `job_id` 保持（再マウント時の再購読） |
 | **表示用の派生値** | `citations.ts` | 105 | 出典文字列（`[社内]` / `[Web]`）の解析 |
 | | `staleResult.ts` | 28 | 結果が入力欄の文書のものか（`isResultStale`）と警告文（`ReviewPanel`） |
-| | `highlight.ts` | 117 | 原文を非該当テキストと指摘スパンへ分割（XSS 回避のためデータだけ作る）。原文ペインの見出し（`documentViewHeading`） |
+| | `highlight.ts` | 133 | 原文を非該当テキストと指摘スパンへ分割（XSS 回避のためデータだけ作る）。重なりは選択中の指摘を優先。原文ペインの見出し（`documentViewHeading`） |
 | | `elapsed.ts` | 180 | 所要時間の整形・サーバ権威タイムスタンプの採否 |
 | | `documentLimit.ts` | 52 | 文字数上限の判定・表示文言・アナウンス文言 |
 | | `metaFetch.ts` | 53 | メタ取得失敗 → 対処可能な文言 |
@@ -598,11 +598,11 @@ result の型が違うため**無理にジェネリック化しない**方針で
 
 ## 11. テスト件数（実測）
 
-**2026-10-12 に `cd frontend && npx vitest run` を実行した実測値（2026-10-08 から変化なし）。記憶で書かないこと。**
+**2026-12-26 に `cd frontend && npx vitest run` を実行した実測値（`highlight.test.ts` が 18 → 24 件）。記憶で書かないこと。**
 
 ```
 Test Files  26 passed (26)
-     Tests  368 passed (368)
+     Tests  374 passed (374)
 ```
 
 | テストファイル | 件数 |
@@ -617,7 +617,7 @@ Test Files  26 passed (26)
 | `state/headerModel.test.ts` | 16 |
 | `markdown/parseMarkdown.test.ts` | 16 |
 | `state/formMemory.test.ts` | 13 |
-| `state/highlight.test.ts` | 18 |
+| `state/highlight.test.ts` | 24 |
 | `state/staleResult.test.ts` | 6 |
 | `state/reviewReducer.test.ts` | 13 |
 | `state/focusTrap.test.ts` | 12 |
@@ -723,3 +723,4 @@ rm docs/state/_ex.ts
 | 2.12 | 2026-10-14 | 索引の改名（frontend/docs/README.md → README_frontend.md、README_api.md → README_backend_api.md、README_core.md → README_backend_core.md）に合わせて参照を付け替えた |
 | 2.13 | 2026-10-14 | 索引の改名（backend/app/docs/README_app.md → README_backend_app.md）に合わせて参照を付け替えた |
 | 2.14 | 2026-10-14 | 番号なしの「概要」を新設し、主な責務（6）・各責務対応のモジュール（1 対 1）・3 層のアーキテクチャ構成図を置いた（a_cross_doc_md_format.md §1.2 の共通骨格。既存の §1〜§14 の番号は変えていない） |
+| 2.15 | 2026-12-26 | 選んだ指摘を重なりより優先してハイライトするのに追随。§8 の版、§10 の `highlight.ts`（133 行）、§11 のテスト件数を **26 ファイル / 374 件**（実測・`highlight.test.ts` 18 → 24）へ更新 |

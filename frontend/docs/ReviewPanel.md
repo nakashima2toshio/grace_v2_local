@@ -1,6 +1,6 @@
 # ReviewPanel.tsx - GRACE-Review タブ本体 ドキュメント
 
-**Version 1.6** | 最終更新: 2026-10-12
+**Version 1.7** | 最終更新: 2026-12-26
 
 ---
 
@@ -441,7 +441,7 @@ class S,R,I,M,D,Res,Pane,Fin,Sel default
 | `src/state/reviewReducer.test.ts`（**13 件**） | SSE イベントの畳み込み・ステップ遷移・選択状態 | `npm test` |
 | `src/state/metaFetch.test.ts`（**10 件**） | 取得失敗の文言 | `npm test` |
 | `src/state/elapsed.test.ts`（**22 件**）／ `src/state/serverTiming.test.ts`（**16 件**） | 所要時間・サーバ時刻の採否 | `npm test` |
-| `src/state/highlight.test.ts`（**18 件**） | 原文ハイライトの派生値 | `npm test` |
+| `src/state/highlight.test.ts`（**24 件**） | 原文ハイライトの派生値 | `npm test` |
 | `src/state/staleResult.test.ts`（**6 件**） | 結果が入力欄の文書のものか（2026-10-03 追加） | `npm test` |
 | `src/api/client.test.ts`（**6 件**） | SSE の張り直し（[`api/client.md`](api/client.md)） | `npm test` |
 | `tests/test_review_*.py` | Review コア（バックエンド） | `uv run --no-sync pytest tests -q` |
@@ -467,3 +467,4 @@ class S,R,I,M,D,Res,Pane,Fin,Sel default
 | 1.4 | 2026-10-03 | **結果が古いことを表示する**（grace_v2 と同時）。`ReviewForm` の `onDocumentChange` で入力欄の文書を `draftDocument` に持ち、チェックした文書（`state.document`）と違えば警告（`role="status"`）を出して結果ブロックを薄くする（判定は `state/staleResult.ts`・vitest 6 件）。§9 の `highlight.test.ts` の件数を実測（18）へ訂正。実測 2026-10-03: 例文ボタンで「OK 例」へ切り替えただけで実行せず、前回の結果を「OK 例が NG」と読み違えた |
 | 1.5 | 2026-10-10 | テストの所在を `backend/tests/` からリポジトリ直下の `tests/` へ移したのに追随（パス・コマンド・import の表記） |
 | 1.6 | 2026-10-12 | 実装と突き合わせ: v1.4 で足した `draftDocument`（`useState`）・`onDocumentChange`・`stale` を §3.1・ツリー図・§3.4 へ反映（変更履歴にしか無かった）。§3.3 の「Props を持たない」を `model` に訂正。状態遷移図の `event(error)` → failed を `event(done, status=failed)` に訂正（`error` イベントは `phase` を変えない）。行数 213 → 218。§5.2 に張り直しの注記。テスト表に `api/client.test.ts` を追加 |
+| 1.7 | 2026-12-26 | テスト件数を更新（`highlight` 18 → 24。選んだ指摘を重なりより優先してハイライトする） |
