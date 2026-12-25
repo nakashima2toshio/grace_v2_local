@@ -6,7 +6,7 @@ register_to_qdrant.py - CSVデータをQdrantに登録する統合CLIツール
 register_csv_to_qdrant.py と register_qdrant.py を統合した最終版
 
 主な機能:
-- Q/AペアCSV、汎用CSVの両対応
+- Q/A ペア CSV の登録（question・answer 列が必須。本文だけの CSV は先に Q/A を作る）
 - ファイル名の正規化（日時サフィックス除去）
 - UI用CSV自動生成
 - 柔軟なベクトル化対象カラム指定
@@ -93,13 +93,15 @@ def normalize_source_filename(filename: str) -> str:
 
 def detect_text_column(df: pd.DataFrame, text_col: Optional[str] = None) -> tuple[List[str], str]:
     """
-    ベクトル化対象のテキストを自動検出する。
+    ベクトル化対象のテキストを決める。
 
     優先順位:
     1. --text-col で指定されたカラム
     2. question + answer の結合
-    3. Combined_Text
-    4. text
+
+    ⚠️ question と answer の列は、--text-col を指定したときも必須。Qdrant に保存するのは
+       この 2 列だけなので（build_points_for_qdrant）、無い CSV を登録すると、検索には当たるのに
+       中身が空の資料になる（tests/test_register_requires_qa_columns.py）。
 
     Args:
         df: 入力DataFrame
@@ -109,8 +111,18 @@ def detect_text_column(df: pd.DataFrame, text_col: Optional[str] = None) -> tupl
         tuple: (texts: List[str], detection_method: str)
 
     Raises:
-        ValueError: ベクトル化対象カラムが見つからない場合
+        ValueError: question / answer の列が無い、または指定されたカラムが無い場合
     """
+    missing = [c for c in ('question', 'answer') if c not in df.columns]
+    if missing:
+        raise ValueError(
+            f"登録には 'question' と 'answer' の両方のカラムが必要です（無いカラム: {', '.join(missing)}）。\n"
+            "Qdrant に保存するのはこの 2 列なので、本文だけの CSV を登録すると中身が空になります。\n"
+            "本文だけの CSV は、先に Q/A を作ってから登録してください"
+            "（データ管理タブの「② Q/A 作成」か qa_qdrant/make_qa_register_qdrant.py）。\n"
+            f"現在のカラム: {list(df.columns)}"
+        )
+
     # ケース1: 明示的に指定されたカラム
     if text_col:
         if text_col not in df.columns:
@@ -122,30 +134,8 @@ def detect_text_column(df: pd.DataFrame, text_col: Optional[str] = None) -> tupl
         return texts, f"指定カラム '{text_col}'"
 
     # ケース2: question + answer
-    if 'question' in df.columns and 'answer' in df.columns:
-        texts = (df['question'].astype(str) + "\n" + df['answer'].astype(str)).tolist()
-        return texts, "'question' + 'answer' の結合"
-
-    # ケース3: Combined_Text
-    if 'Combined_Text' in df.columns:
-        texts = df['Combined_Text'].astype(str).tolist()
-        return texts, "'Combined_Text' カラム"
-
-    # ケース4: text
-    if 'text' in df.columns:
-        texts = df['text'].astype(str).tolist()
-        return texts, "'text' カラム"
-
-    # どれにも該当しない場合
-    raise ValueError(
-        "ベクトル化対象のカラムを特定できませんでした。\n"
-        "以下のいずれかが必要です:\n"
-        "  - --text-col で明示的に指定\n"
-        "  - 'question' と 'answer' カラム\n"
-        "  - 'Combined_Text' カラム\n"
-        "  - 'text' カラム\n"
-        f"現在のカラム: {list(df.columns)}"
-    )
+    texts = (df['question'].astype(str) + "\n" + df['answer'].astype(str)).tolist()
+    return texts, "'question' + 'answer' の結合"
 
 
 def register_to_qdrant(
@@ -170,7 +160,7 @@ def register_to_qdrant(
         collection_name: Qdrantコレクション名
         recreate: コレクションを再作成するか
         batch_size: Embeddingバッチサイズ
-        text_col: ベクトル化対象カラム（None=自動検出）
+        text_col: ベクトル化対象カラム（None=question + answer）
         domain: ペイロードのdomain値（None=collection名）
         max_docs: 登録する最大件数（None=全件）
         provider: Embeddingプロバイダー
@@ -457,7 +447,7 @@ def main():
         "--input-file",
         type=str,
         required=True,
-        help="登録するCSVファイルのパス"
+        help="登録する Q/A CSV のパス（question・answer 列が必須）"
     )
     required.add_argument(
         "--collection",
@@ -497,7 +487,7 @@ def main():
         "--text-col",
         type=str,
         default=None,
-        help="ベクトル化対象のカラム名（未指定時は自動検出）"
+        help="ベクトル化対象のカラム名（未指定時は question + answer）"
     )
     vector_group.add_argument(
         "--provider",

@@ -1,6 +1,6 @@
 # qa_qdrant_process_flow.md - qa_qdrant/ 処理フロー
 
-**Version 1.4** | 最終更新: 2026-10-13
+**Version 1.5** | 最終更新: 2026-12-25
 
 データ準備の ② Q/A 生成・③ Qdrant 登録を `qa_qdrant/` の CLI から動かしたときの**処理の流れ**（どの順で・どのモジュールが・どんな条件で分岐するか）をまとめる。
 各関数の引数・戻り値は各モジュールの文書（IPO）に、ファイルの列・payload の形は [`qa_qdrant_data_flow.md`](qa_qdrant_data_flow.md) に置き、ここには書かない。
@@ -150,7 +150,7 @@ class IN,KIND,TXT,CHUNK,CCSV,QACSV,DS,GEN,COV,SAVE,EMB,UPS,UI,END default
 |-----|:----------:|:---------:|:---------:|:-------:|---------------|------|
 | `make_qa.py` | ❌（`.txt` はエラー） | ✅ | `--analyze-coverage` のときだけ | ❌ | — | [`make_qa.md`](make_qa.md) |
 | `make_qa_register_qdrant.py` | `.txt` のときだけ | ✅（Q/A 済み CSV なら飛ばす） | **常に** | ✅ | `question` ＋改行＋`answer`（2026-10-11 までは `question` だけ） | [`make_qa_register_qdrant.md`](make_qa_register_qdrant.md) |
-| `register_to_qdrant.py` | ❌ | ❌ | ❌ | ✅ | `question` ＋改行＋`answer`（列があれば・`--text-col` で変更可） | [`register_to_qdrant.md`](register_to_qdrant.md) |
+| `register_to_qdrant.py` | ❌ | ❌ | ❌ | ✅ | `question` ＋改行＋`answer`（2 列とも必須。`--text-col` で変更可） | [`register_to_qdrant.md`](register_to_qdrant.md) |
 
 ### 2.2 Phase 1: Q/A 生成（QAPipeline）
 
@@ -172,7 +172,7 @@ class IN,KIND,TXT,CHUNK,CCSV,QACSV,DS,GEN,COV,SAVE,EMB,UPS,UI,END default
 
 | # | ステップ | 実装（ファイル::シンボル） | 入力 | 出力 | 失敗時の既定 |
 |---|---------|--------------------------|------|------|------------|
-| 1 | 読み込み・列の判定 | `register_to_qdrant.py::detect_text_column` / `make_qa_register_qdrant.py::run_registration` | CSV | ベクトル化する文のリスト | 列が無ければ `False`（CLI は終了コード 1） |
+| 1 | 読み込み・列の判定 | `register_to_qdrant.py::detect_text_column` / `make_qa_register_qdrant.py::run_registration` | CSV | ベクトル化する文のリスト | `question` / `answer` の列が無ければ、Qdrant に触る前に `False`（CLI は終了コード 1） |
 | 2 | 重複除去（`register_to_qdrant.py` のみ） | `register_to_qdrant.py::register_to_qdrant` §3.5 | 文のリスト | 空白を正規化して同じ文を 1 件に | — |
 | 3 | コレクションの用意 | `services/qdrant_service.py::create_or_recreate_collection_for_qdrant` | 名前・`recreate` | 3072 次元・Cosine の単一ベクトル | 繋がらなければ `False` |
 | 4 | Embedding | `services/qdrant_service.py::embed_texts_for_qdrant` | `--batch-size` 件ずつ | 3072 次元ベクトル（空文字は 0 ベクトル） | 空を返したバッチは警告して**飛ばす**（全体は `True`） |
@@ -295,3 +295,4 @@ sequenceDiagram
 | 1.2 | 2026-10-12 | backend/docs/ の廃止（2026-10-12）に追随し、参照先を backend/app/docs/README_app.md・backend/app/api/docs/README_api.md・backend/app/core/docs/core_process_flow.md などへ付け替えた（テストの地図は docs/testing.md、実行例の txt は docs/examples/） |
 | 1.3 | 2026-10-13 | Celery の参照先を docs/data_prep_install.md §5 へ（celery_quick_start.md を統合・削除） |
 | 1.4 | 2026-10-13 | docs/archive/ を削除したのに追随（旧文書への参照を「2026-10-13 に削除。git 履歴に残る」へ） |
+| 1.5 | 2026-12-25 | `register_to_qdrant.py` が `question` / `answer` 列の無い CSV を登録前に止めるようになったのに追随 |

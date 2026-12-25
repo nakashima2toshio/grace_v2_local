@@ -1,6 +1,6 @@
 # qa_qdrant_data_flow.md - qa_qdrant/ データフロー
 
-**Version 1.3** | 最終更新: 2026-10-14
+**Version 1.4** | 最終更新: 2026-12-25
 
 データ準備の ② Q/A 生成・③ Qdrant 登録で、**データがどんな形でどこに置かれ、どう変わるか**（ファイルの列・JSON のキー・Qdrant の payload・ファイル名・上書きの有無）をまとめる。
 処理の順序と分岐は [`qa_qdrant_process_flow.md`](qa_qdrant_process_flow.md)、各関数の IPO は各モジュールの文書。ディレクトリ全体の入口は [`README_qa_qdrant.md`](README_qa_qdrant.md)。
@@ -150,7 +150,7 @@ ID として読む列は `chunk_id` → `id` → `chunk_idx`（無ければ `<�
 | payload `embedding_provider` / `embedding_model` | **`register_to_qdrant.py` で登録したときだけ**。`"gemini"` / `"gemini-embedding-001"`（`--provider openai` だと `text-embedding-3-small` と誤って書く・[`register_to_qdrant.md`](register_to_qdrant.md) §5.4） | `register_to_qdrant()` |
 
 **ベクトル化する文**は、どの入口でも `question` ＋改行＋`answer`（`register_to_qdrant.detect_text_column()`。`register_to_qdrant.py` は
-`--text-col` で変更可。本文 CSV なら `Combined_Text` → `text`）。2026-10-11 までは `make_qa_register_qdrant.py` だけが `question` だけを
+`--text-col` で変更可）。`question` / `answer` の列が無い CSV は登録できない（2026-12-25〜。以前は中身が空の資料になっていた）。2026-10-11 までは `make_qa_register_qdrant.py` だけが `question` だけを
 ベクトル化しており、payload は同じでもベクトルが違った（それより前に登録したコレクションはそのまま）。
 
 ### 2.4 UI 用 CSV
@@ -265,3 +265,4 @@ question,answer
 | 1.1 | 2026-10-11 | `chunking/docs/` の構成整理（`README.md` → `README_chunking.md`）に合わせてリンクを直した |
 | 1.2 | 2026-10-11 | ベクトル化する文がどの入口でも `question` ＋改行＋`answer` になったことを §2.3 とデータフロー図のラベルに書いた |
 | 1.3 | 2026-10-14 | §5 に qa_generation_data_flow.md（新設）への行を足した |
+| 1.4 | 2026-12-25 | `register_to_qdrant.py` が `question` / `answer` 列の無い CSV を登録前に止めるようになったのに追随 |
