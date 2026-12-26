@@ -25,10 +25,22 @@ const SEVERITY_RANK: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
  * 重なりは「同じ文言が複数のルールに触れる」ときに普通に起きる
  * （例: 「業界No.1」は景表法の優良誤認と、打消し表示の両方で拾われうる）。
  * その場合は severity の高い方を残す。同値なら先に来た方（先勝ち）。
+ *
+ * ただし `selectedId` の指摘は必ず残し、それと重なる方を外す。そうしないと、
+ * 隠れた側の指摘カードを選んでも原文のどこが問題か分からない
+ * （実測 2026-12-26:「化粧品LP案」24 回中 16 回で、場所の重なる指摘があった）。
  */
-export function resolveOverlaps(findings: ReviewFinding[]): ReviewFinding[] {
-  const sorted = [...findings]
-    .filter((f) => f.end > f.start)
+export function resolveOverlaps(
+  findings: ReviewFinding[],
+  selectedId: string | null = null,
+): ReviewFinding[] {
+  const spans = findings.filter((f) => f.end > f.start);
+  const selected = spans.find((f) => f.finding_id === selectedId);
+  const sorted = spans
+    .filter(
+      (f) =>
+        !selected || f === selected || f.end <= selected.start || f.start >= selected.end,
+    )
     .sort((a, b) => {
       if (a.start !== b.start) return a.start - b.start;
       // 同じ開始位置なら severity 高 → 長い方の順で先に置く
@@ -57,16 +69,20 @@ export function resolveOverlaps(findings: ReviewFinding[]): ReviewFinding[] {
  *
  * オフセットが原文の範囲外を指していた場合は、その指摘を無視して
  * 本文を欠落させない（バックエンドの不整合で画面が壊れるのを防ぐ）。
+ * 重なりの解消より先に外すので、範囲外の指摘が正しい指摘を隠すこともない。
+ *
+ * `selectedId` を渡すと、重なっていてもその指摘をハイライトする。
  */
 export function buildHighlights(
   document: string,
   findings: ReviewFinding[],
+  selectedId: string | null = null,
 ): HighlightPiece[] {
   const pieces: HighlightPiece[] = [];
   let cursor = 0;
 
-  for (const finding of resolveOverlaps(findings)) {
-    if (finding.start < cursor || finding.end > document.length) continue;
+  const located = findings.filter((f) => pointsIntoDocument(document, f));
+  for (const finding of resolveOverlaps(located, selectedId)) {
     if (finding.start > cursor) {
       pieces.push({
         text: document.slice(cursor, finding.start),

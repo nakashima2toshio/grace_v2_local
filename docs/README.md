@@ -1,6 +1,6 @@
 # docs 棚卸し（リポジトリ直下 `docs/`）
 
-**Version 3.21** | 最終更新: 2026-12-25
+**Version 3.22** | 最終更新: 2026-12-26
 
 リポジトリ直下 `docs/` の一覧と、**どのディレクトリに何を置くかの境界**をまとめる。
 各領域の棚卸しは backend（[`README_backend_app.md`](../backend/app/docs/README_backend_app.md)・[`README_backend_api.md`](../backend/app/api/docs/README_backend_api.md)・[`README_backend_core.md`](../backend/app/core/docs/README_backend_core.md)） /
@@ -121,7 +121,7 @@ Ollama の実測にまたがるので直下。
 
 | 文書 | 種別 | 内容 | 行数 | Ver |
 |---|:--:|---|---:|---|
-| `port_from_grace_v2_todo.md` | C | grace_v2 からの移植の結論・物差し・移植しないもの・壊してはいけないもの・§12 共用 Qdrant の方針と残作業。完了した A〜E・G の作業記録は 2026-10-13 に外した（git 履歴に残る） | 172 | 2.11 |
+| `port_from_grace_v2_todo.md` | C | grace_v2 からの移植の結論・物差し・移植しないもの・壊してはいけないもの・§12 共用 Qdrant の方針と残作業。完了した A〜E・G の作業記録は 2026-10-13 に外した（git 履歴に残る） | 174 | 2.12 |
 | `performance_levers.md` | C | 回答品質・レイテンシを決めている箇所と、**未実装の改善候補**（P-03b・P-05・P-10 ほか）と実施順序。2026-10-13 に実装済みレバーの経緯を要約して縮めた | 363 | 2.9 |
 
 ### 3.5 その他
@@ -273,3 +273,4 @@ PYEOF
 | 3.19 | 2026-10-14 | 索引の改名（frontend/docs/README.md → README_frontend.md、README_api.md → README_backend_api.md、README_core.md → README_backend_core.md）に合わせて参照を付け替えた |
 | 3.20 | 2026-10-14 | 索引の改名（backend/app/docs/README_app.md → README_backend_app.md）に合わせて参照を付け替えた |
 | 3.21 | 2026-12-25 | `port_from_grace_v2_todo.md` を v2.11 へ（使われていない RAG 設定の整理の完了） |
+| 3.22 | 2026-12-26 | `port_from_grace_v2_todo.md` を v2.12 へ（重なった指摘のハイライトの移植） |

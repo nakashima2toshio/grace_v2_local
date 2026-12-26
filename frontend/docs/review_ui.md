@@ -1,6 +1,6 @@
 # components/ReviewPanel ほか - GRACE-Review UI ドキュメント
 
-**Version 1.5** | 最終更新: 2026-10-12
+**Version 1.6** | 最終更新: 2026-12-26
 
 ---
 
@@ -69,7 +69,7 @@
 | ジョブ起動 | `ReviewPanel.submit()` | `startReview()` → `subscribeStream(..., 'review')` |
 | 進捗の畳み込み | `reviewReducer` | SSE イベント列 → `ReviewJobState` |
 | 原文ハイライト | `buildHighlights()` + `DocumentView` | オフセットで原文を断片へ分割 |
-| 重なり解消 | `resolveOverlaps()` | severity の高い方を優先 |
+| 重なり解消 | `resolveOverlaps()` | 選択中の指摘を最優先、次に severity の高い方 |
 | 相互ジャンプ | `select_finding` アクション | ハイライト ⇔ 指摘カードの選択同期 |
 | 指摘の並び替え | `FindingList.sortFindings()` | severity 降順 → 原文の出現順 |
 
@@ -358,7 +358,7 @@ flowchart LR
     Sub --> Ev["SupportEvent"]
     Ev --> Red["reviewReducer<br>dispatch({type:'event'})"]
     Red --> Res["ReviewResult"]
-    Res --> HL["buildHighlights(document, findings)"]
+    Res --> HL["buildHighlights(document, findings, selectedId)"]
     HL --> DV["DocumentView"]
     Res --> FL["FindingList / FindingSummaryBar"]
     DV --> Sel["select_finding"]
@@ -378,7 +378,7 @@ class User,Form,Start,JobId,Sub,Ev,Red,Res,HL,DV,FL,Sel default
 | 断片を連結すると原文に戻る | 文字の欠落・重複は画面上気づきにくく、最も厄介な出方をする |
 | 範囲外オフセットの指摘は無視する | バックエンドの不整合で本文が欠けないようにする |
 | `start >= end` の空スパンは捨てる | 空の `<mark>` を作らない |
-| 重なりは severity の高い方を残す | 同じ文言が複数ルールに触れるのは普通に起きる |
+| 重なりは、選択中の指摘を最優先に、次に severity の高い方を残す | 同じ文言が複数ルールに触れるのは普通に起きる。隠れた側のカードを選んだときも場所を示す |
 | 入力配列を破壊しない | React の再描画で副作用が出ないようにする |
 
 > ⚠️ **`dangerouslySetInnerHTML` は使わない。** 分割結果を React 要素の配列として
@@ -575,7 +575,7 @@ document.slice(finding.start, finding.end) === finding.excerpt
 | テストファイル | 対象 | 件数 | 実行 |
 |---|---|:---:|---|
 | `src/state/reviewReducer.test.ts` | reducer の畳み込み | 13 | `npm test` |
-| `src/state/highlight.test.ts` | ハイライト分割・重なり解消 | 18 | `npm test` |
+| `src/state/highlight.test.ts` | ハイライト分割・重なり解消 | 24 | `npm test` |
 | `src/state/jobReducer.test.ts` | Support の reducer（既存） | 7 | `npm test` |
 | `src/markdown/parseMarkdown.test.ts` | Markdown パーサ（既存） | 16 | `npm test` |
 
@@ -602,3 +602,4 @@ document.slice(finding.start, finding.end) === finding.excerpt
 | 1.3 | 2026-09-24 | `a_react_page_md_format.md` v1.1 に追随（2026-09-24）。概要に「各責務対応のモジュール」（主な責務と 1:1）を追加し、`## 1.` を「アーキテクチャ構成図」として **1.1 システム全体での位置づけ（3 層）** と 1.2 コンポーネントツリー図の 2 枚構成にした。Mermaid の `classDef subgraphStyle` の欠落を補った |
 | 1.4 | 2026-10-10 | テストの所在を `backend/tests/` からリポジトリ直下の `tests/` へ移したのに追随（パス・コマンド・import の表記） |
 | 1.5 | 2026-10-12 | テスト件数を実測へ更新（`highlight` 13 → 18・`parseMarkdown` 10 → 16） |
+| 1.6 | 2026-12-26 | 選んだ指摘を重なりより優先してハイライトするのに追随。テスト件数を更新（`highlight` 18 → 24） |

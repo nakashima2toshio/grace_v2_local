@@ -146,6 +146,57 @@ describe('resolveOverlaps', () => {
   });
 });
 
+describe('選択中の指摘を優先する（重なりで隠れた指摘を選んだとき）', () => {
+  // 実測 2026-12-26「化粧品LP案」: tokusho-01（high）が行全体、keihyo-07 / keihyo-04 がその一部を指す
+  const LINE = '・今だけ期間限定 通常価格 12,000円 → 4,980円';
+  const price = LINE.indexOf('通常価格');
+  const whole = finding('tokusho-01', 0, LINE.length, 'high');
+  const limited = finding('keihyo-07', 1, 8, 'medium');
+  const double = finding('keihyo-04', price, LINE.length, 'high');
+  const all = [whole, limited, double];
+  const ids = (selected?: string | null) =>
+    buildHighlights(LINE, all, selected)
+      .map((p) => p.findingId)
+      .filter(Boolean);
+
+  it('選択が無ければ従来どおり（重大度・先勝ち）', () => {
+    expect(ids()).toEqual(['tokusho-01']);
+    expect(ids(null)).toEqual(['tokusho-01']);
+  });
+
+  it('隠れていた指摘を選ぶと、重大度が低くてもハイライトされる', () => {
+    const pieces = buildHighlights(LINE, all, 'keihyo-07');
+    expect(pieces.find((p) => p.findingId === 'keihyo-07')?.text).toBe('今だけ期間限定');
+  });
+
+  it('選んだ指摘と重なる指摘だけが外れ、重ならない指摘は残る', () => {
+    expect(ids('keihyo-07')).toEqual(['keihyo-07', 'keihyo-04']);
+  });
+
+  it('同じ範囲の 2 件は、選んだほうが表示される', () => {
+    const same = [finding('a', 0, 6, 'high'), finding('b', 0, 6, 'high')];
+    expect(resolveOverlaps(same, 'b').map((f) => f.finding_id)).toEqual(['b']);
+  });
+
+  it('どれを選んでも、連結すると原文に戻る', () => {
+    for (const f of all) {
+      expect(
+        buildHighlights(LINE, all, f.finding_id)
+          .map((p) => p.text)
+          .join(''),
+      ).toBe(LINE);
+    }
+  });
+
+  it('原文に場所の無い指摘（表記漏れ・範囲外）や知らない ID を選んでも、ほかの指摘は消えない', () => {
+    const extra = [...all, finding('missing', 0, 0), finding('broken', 0, LINE.length + 5, 'high')];
+    for (const id of ['missing', 'broken', 'unknown']) {
+      const shown = buildHighlights(LINE, extra, id).map((p) => p.findingId);
+      expect(shown.filter(Boolean)).toEqual(['tokusho-01']);
+    }
+  });
+});
+
 describe('documentViewHeading（原文ペインの見出し）', () => {
   // 表記漏れは原文に場所が無く start = end = 0 で届く
   const missing = (id: string) => finding(id, 0, 0);

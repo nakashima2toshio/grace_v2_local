@@ -20,7 +20,7 @@ export function DocumentView({
   onSelect,
 }: Props) {
   if (!document) return null;
-  const pieces = buildHighlights(document, findings);
+  const pieces = buildHighlights(document, findings, selectedFindingId);
 
   return (
     <section className="document-view">
