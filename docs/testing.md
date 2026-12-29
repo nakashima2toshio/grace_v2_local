@@ -1,6 +1,6 @@
 # tests/ — テストスイート索引
 
-**Version 2.10** | 最終更新: 2026-10-14
+**Version 2.11** | 最終更新: 2026-12-29
 
 ---
 
@@ -268,7 +268,7 @@ GRACE_E2E=1 GRACE_E2E_REPEAT=3 PYTHONPATH=. uv run --no-sync pytest tests/e2e -m
 | `test_review_gates.py` | 36 | しきい値による status 判定・救済・severity 調整・強制 high |
 | `test_rulesets.py` | 24 | `RuleSet` / `RuleItem` の整合（`always_check` と `keywords` の排他ほか） |
 | `test_review_api.py` | 21 | submit / stream / confirm / result の応答、422 ガード |
-| `test_review_policy_evidence.py` | 15 | `policy-01`（社内規程）の根拠検索の上書き |
+| `test_review_policy_evidence.py` | 16 | `policy-01`（社内規程）の根拠検索の上書き・判定基準の文言 |
 | `test_review_safety_claim.py` | 14 | `yakki-04`（安全性の保証表現） |
 | `test_review_document_scope.py` | 13 | 文書全体スコープ（`always_check`）の扱い |
 | `test_review_yakki_product_scope.py` | 12 | 薬機法ルールの主題限定 |
@@ -327,3 +327,4 @@ GRACE_E2E=1 GRACE_E2E_REPEAT=3 PYTHONPATH=. uv run --no-sync pytest tests/e2e -m
 | 2.8 | 2026-10-12 | backend/docs/tests.md から直下 docs/testing.md へ移した（backend/docs/ の廃止）。参照先の付け替え |
 | 2.9 | 2026-10-13 | 旧 docs/pytest_coverage.md を §1「カバレッジレポート」へ統合 |
 | 2.10 | 2026-10-14 | dry-run（副作用なし）では承認を求めない挙動（ActionBackend.has_side_effects）の説明を grace_v2 とそろえた |
+| 2.11 | 2026-12-29 | `test_review_policy_evidence.py` を 16 件へ（購入時の送料と返品の返送料を比べない） |

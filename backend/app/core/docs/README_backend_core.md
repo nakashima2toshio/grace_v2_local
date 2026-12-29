@@ -1,6 +1,6 @@
 # README_backend_core.md - backend/app/core/ ディレクトリ概要
 
-**Version 1.4** | 最終更新: 2026-10-30
+**Version 1.5** | 最終更新: 2026-12-29
 
 `backend/app/core/` の入口となる文書。2 つのエージェント（GRACE-Support / GRACE-Review）のパイプライン本体と、
 データ準備を含む 3 系統が共有するジョブ基盤を置く。各モジュールの引数・戻り値は各モジュールの文書（IPO）に置き、ここには書かない。
@@ -140,7 +140,7 @@ style EXT fill:#1a1a1a,stroke:#fff,color:#fff
 | `verticals.py`（283 行） | [`verticals.md`](verticals.md) | E | 570 | 1.7 | 業界プロファイル（gov / saas / ec） |
 | `review_agent.py`（1,416 行） | [`review_agent.md`](review_agent.md) | E | 921 | 1.6 | GRACE-Review の 1 周（`run_review_agent_core`） |
 | `review_gates.py`（553 行） | [`review_gates.md`](review_gates.md) | E | 885 | 1.6 | Review の判定（二段判定・指摘ゲート・救済・重大度） |
-| `rulesets.py`（712 行） | [`rulesets.md`](rulesets.md) | E | 772 | 1.5 | ルールセット（EC 広告 23 ルール） |
+| `rulesets.py`（716 行） | [`rulesets.md`](rulesets.md) | E | 777 | 1.7 | ルールセット（EC 広告 23 ルール） |
 | `review_facts.py`（150 行） | [`review_facts.md`](review_facts.md) | E | 421 | 1.0 | 文字列だけで決まる事実（送料・返品条件） |
 | `jobs.py`（318 行） | [`jobs.md`](jobs.md) | E | 755 | 1.7 | ジョブの管理・runner の登録・SSE の keepalive と終端 |
 | `intervention_bridge.py`（139 行） | [`intervention_bridge.md`](intervention_bridge.md) | E | 485 | 1.4 | HITL の承認待ち（同期 ⇔ 非同期） |
@@ -316,3 +316,4 @@ PYTHONPATH=. .venv/bin/python -m pytest tests/test_support_agent_core.py tests/t
 | 1.2 | 2026-10-14 | 索引の改名（frontend/docs/README.md → README_frontend.md、README_api.md → README_backend_api.md、README_core.md → README_backend_core.md）に合わせて参照を付け替えた |
 | 1.3 | 2026-10-14 | 索引の改名（backend/app/docs/README_app.md → README_backend_app.md）に合わせて参照を付け替えた |
 | 1.4 | 2026-10-30 | 0-(A) を `question_refiner.py`（新設）へ置き換えたのに追随。索引に `question_refiner.md` を足し、`support_agent.py` / `gates.py` の行の行数・Ver・概要を実測し直した。§5.1 の複数質問のテスト（削除）を新しいテストに差し替え、実行して件数を書き直した |
+| 1.5 | 2026-12-29 | `rulesets.py`（716 行）と `rulesets.md` v1.7 に追随 |
