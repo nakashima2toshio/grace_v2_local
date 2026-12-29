@@ -1,6 +1,6 @@
 # core/rulesets.py - 文書レビューのルールセット定義 ドキュメント
 
-**Version 1.6** | 最終更新: 2026-10-14
+**Version 1.7** | 最終更新: 2026-12-29
 
 > **本書の位置づけ**: `backend/app/core/rulesets.py`（`RuleSet` / `RuleItem`（`ec_ad`・23 ルール）— **ルール定義の正本**）の **IPO リファレンス**。
 > 引くための文書であり、**設計の「なぜ」と処理の流れは上位の文書が正本**である。
@@ -659,6 +659,9 @@ print(get_ruleset(None))           # None
 | `tokusho-06` | 定期購入の条件明示 | 特定商取引法 | high | always_check ＋ web_check |
 | `policy-01` | 表示内容と社内規程の不一致 | 社内規程 | medium | always_check |
 
+> 📝 `policy-01` の判定基準では、購入時の送料（「送料無料」など）と返品・交換の返送料を比べないよう明記している
+> （grace_v2 では「送料無料」の広告を毎回誤検知した。2026-12-29 実測 10 / 10 → 0 / 10。本リポジトリのローカル LLM では未計測）。
+
 
 ### 5.5 ルールを増やすときの手順
 
@@ -744,6 +747,7 @@ python qa_qdrant/register_to_qdrant.py \
 | 1.4 | 2026-10-11 | `backend/docs/reference/core_rulesets.md` から移した（`a_cross_doc_md_format.md` §1.1.2。リンクを付け替えた）。§4.1 を、実行できなかった断片・出力の無い例から、本リポジトリで実行して確かめた例に作り直した。未記載だった `public_description()` を §3・§4.2 に追加し、`retrieval_query()` / `citation()` の説明を実装どおり「`description` 全文」→「第 1 段落（要旨）」に是正した |
 | 1.5 | 2026-10-12 | §5.5 ルールを増やす手順・§5.6 規程コレクションの準備（雛形は grace_v2 側を指す）を追加（旧 verticals_and_rulesets.md §3.2 と data_pipeline.md 付録 A を要約して移した。backend/docs/ の廃止に伴う） |
 | 1.6 | 2026-10-14 | 索引の改名（backend/app/docs/README_app.md → README_backend_app.md）に合わせて参照を付け替えた |
+| 1.7 | 2026-12-29 | `policy-01` の判定基準に、購入時の送料と返品の返送料は別と足したのに追随 |
 
 ---
 

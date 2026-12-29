@@ -1,6 +1,6 @@
 # docs 棚卸し（リポジトリ直下 `docs/`）
 
-**Version 3.23** | 最終更新: 2026-12-28
+**Version 3.24** | 最終更新: 2026-12-29
 
 リポジトリ直下 `docs/` の一覧と、**どのディレクトリに何を置くかの境界**をまとめる。
 各領域の棚卸しは backend（[`README_backend_app.md`](../backend/app/docs/README_backend_app.md)・[`README_backend_api.md`](../backend/app/api/docs/README_backend_api.md)・[`README_backend_core.md`](../backend/app/core/docs/README_backend_core.md)） /
@@ -100,7 +100,7 @@ Ollama の実測にまたがるので直下。
 | 文書 | 種別 | 内容 | またがる領域 | 行数 | Ver |
 |---|:--:|---|---|---:|---|
 | `data_prep_install.md` | B | データ準備（チャンク化 → Q/A 生成 → Qdrant 登録）の環境構築。Ollama・MeCab・Docker（Qdrant / Redis）・Celery（2026-10-11 に `qa_qdrant/docs/01_install.md` から移した。§5 に旧 `celery_quick_start.md` を 2026-10-13 に統合した） | chunking + qa_generation + qa_qdrant | 985 | 2.6 |
-| `testing.md` | B | テストの地図。実行方法（結合テスト・E2E〔Mac 専用〕）・どこを触ったらどれを流すか・CI の 4 ゲート・カバレッジレポートの読み方（2026-10-12 に `backend/docs/tests.md` から移した。旧 `pytest_coverage.md` を 2026-10-13 に統合した） | tests + backend + frontend | 326 | 2.9 |
+| `testing.md` | B | テストの地図。実行方法（結合テスト・E2E〔Mac 専用〕）・どこを触ったらどれを流すか・CI の 4 ゲート・カバレッジレポートの読み方（2026-10-12 に `backend/docs/tests.md` から移した。旧 `pytest_coverage.md` を 2026-10-13 に統合した） | tests + backend + frontend | 330 | 2.11 |
 
 ### 3.2 本リポジトリ固有（Ollama 版であることに由来）
 
@@ -121,7 +121,7 @@ Ollama の実測にまたがるので直下。
 
 | 文書 | 種別 | 内容 | 行数 | Ver |
 |---|:--:|---|---:|---|
-| `port_from_grace_v2_todo.md` | C | grace_v2 からの移植の結論・物差し・移植しないもの・壊してはいけないもの・§12 共用 Qdrant の方針と残作業。完了した A〜E・G の作業記録は 2026-10-13 に外した（git 履歴に残る） | 175 | 2.13 |
+| `port_from_grace_v2_todo.md` | C | grace_v2 からの移植の結論・物差し・移植しないもの・壊してはいけないもの・§12 共用 Qdrant の方針と残作業。完了した A〜E・G の作業記録は 2026-10-13 に外した（git 履歴に残る） | 177 | 2.14 |
 | `performance_levers.md` | C | 回答品質・レイテンシを決めている箇所と、**未実装の改善候補**（P-03b・P-05・P-10 ほか）と実施順序。2026-10-13 に実装済みレバーの経緯を要約して縮めた | 363 | 2.9 |
 
 ### 3.5 その他
@@ -275,3 +275,4 @@ PYEOF
 | 3.21 | 2026-12-25 | `port_from_grace_v2_todo.md` を v2.11 へ（使われていない RAG 設定の整理の完了） |
 | 3.22 | 2026-12-26 | `port_from_grace_v2_todo.md` を v2.12 へ（重なった指摘のハイライトの移植） |
 | 3.23 | 2026-12-28 | `port_from_grace_v2_todo.md` を v2.13 へ（③④ の並列化の見送り） |
+| 3.24 | 2026-12-29 | `port_from_grace_v2_todo.md` を v2.14・`testing.md` を v2.11 へ（policy-01 の送料の誤検知の修正） |

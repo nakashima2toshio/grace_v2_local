@@ -181,6 +181,19 @@ class TestDescriptionDoesNotExcuseTheMismatch:
         """規程に無い項目は指摘しない（規程不一致は照合できる項目だけ）。"""
         assert "【規程】に対応する条件が書かれていない項目" in _policy_rule().description
 
+    def test_it_separates_purchase_shipping_from_return_shipping(self):
+        """購入時の送料と、返品の返送料を比べない。
+
+        姉妹リポジトリ grace_v2 の実測 2026-12-29（化粧品LP案。返品の記載は無く
+        「送料無料」とだけある）: 共用の規程「お客様都合の返品の返送料はお客様負担」
+        と比べ、「広告の方が有利」と書きながら 10 回中 10 回指摘していた。
+        本リポジトリのローカル LLM では測っていない。
+        """
+        description = _policy_rule().description
+
+        assert "購入時の送料" in description
+        assert "返送料は別のもの" in description
+
 
 # =============================================================================
 # ④ 食い違いの「方向」を見る（#96）
